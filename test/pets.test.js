@@ -89,5 +89,21 @@ t('밥그릇: eat 상태(반복)와 그릇 이미지 3장, 하나라도 없으�
   assert.strictEqual(loadBowlImages(mk(path.join(tmp, 'bowl2'), ['idle.png', 'bowl_full.png'])), null);
 });
 
+t('밥그릇: catch(먹기 전 1회)와 먹는 자리 설정 (pet.json eat)', () => {
+  const dir = mk(path.join(tmp, 'penguin'), ['idle.png', 'catch.png', 'eat.png'], { eat: { feetY: 30, inFront: true } });
+  const p = loadPetFromDir(dir);
+  assert.strictEqual(p.states.catch.loop, false);
+  assert.deepStrictEqual(p.eat, { feetY: 30, inFront: true });
+  assert.deepStrictEqual(loadPetFromDir(mk(path.join(tmp, 'plain'), ['idle.png'])).eat, { feetY: null, inFront: false }); // 없으면 앱 기본
+  assert.deepStrictEqual(loadPetFromDir(mk(path.join(tmp, 'bad'), ['idle.png'], { eat: { feetY: -3, inFront: 'yes' } })).eat, { feetY: null, inFront: false });
+});
+
+t('목록: 내장 캐릭터 순서 (펭귄은 쿼카 다음, 오목눈이 앞)', () => {
+  const root = path.join(tmp, 'order');
+  for (const n of ['bird', 'penguin', 'quokka', 'zzz', 'default']) mk(path.join(root, n), ['idle.png']);
+  assert.deepStrictEqual(listPets({ builtinRoot: root, userPetDir: path.join(tmp, 'none') }).map((p) => p.id),
+    ['builtin:default', 'builtin:quokka', 'builtin:penguin', 'builtin:bird', 'builtin:zzz']);
+});
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`\n${n} passed`);

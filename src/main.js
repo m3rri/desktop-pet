@@ -432,7 +432,7 @@ function tick() {
     if (idleSec < 1) { setState('idle'); scheduleNextMove(); }
     return;
   }
-  const busy = behavior.state === 'click' || behavior.state === 'dblclick' || behavior.state === 'eat' || !!behavior.mission;
+  const busy = behavior.state === 'click' || behavior.state === 'dblclick' || behavior.state === 'catch' || behavior.state === 'eat' || !!behavior.mission;
   if (pet.sleepAfterSec > 0 && idleSec >= pet.sleepAfterSec && !busy && now >= behavior.talkUntil) { // 0 = 안 잠
     setState('sleep');
     return;
@@ -528,10 +528,11 @@ function setBowlLevel(level) {
   if (bowlWin && !bowlWin.isDestroyed()) bowlWin.webContents.send('bowl:level', level);
 }
 
-// 먹을 때 캐릭터 창 위치: 그릇 가운데 뒤에 서서 발이 그릇 안쪽 높이에 오게
+// 먹을 때 캐릭터 창 위치: 그릇 가운데 뒤에 서서 발이 그릇 안쪽 높이에 오게 (캐릭터마다 pet.json eat.feetY로 바꿀 수 있음)
 function eatSpot() {
   const b = bowlWin.getBounds(), k = bowlScale();
-  return { x: b.x + b.width / 2 - pet.size / 2, y: b.y + BOWL_FEET_Y * k - 118 * k };
+  const feetY = pet.eat && pet.eat.feetY != null ? pet.eat.feetY : BOWL_FEET_Y;
+  return { x: b.x + b.width / 2 - pet.size / 2, y: b.y + feetY * k - 118 * k };
 }
 
 function startEat() {
@@ -551,10 +552,20 @@ function startEat() {
 
 function arriveEat() {
   behavior.mission = 'eating';
+  // 보통은 그릇이 캐릭터 앞 (아래쪽 몸이 그릇에 가려짐). 펭귄처럼 eat.inFront면 캐릭터가 앞 (얼음 구멍 뒤쪽 얼음 위에 섬)
+  if (pet.eat && pet.eat.inFront) { if (win && !win.isDestroyed()) win.moveTop(); }
+  else if (bowlWin && !bowlWin.isDestroyed()) bowlWin.moveTop();
+  if (pet.states.catch) { setState('catch', { force: true }); log('eat: catch'); return; } // 1회 재생이 끝나면(pet:anim-end) 먹기 시작
+  beginEating();
+}
+
+// 먹기 시작. catch(낚아채기)를 한 캐릭터는 이미 하나 잡았으므로 바로 반쯤 상태(펭귄: 물결)로
+function beginEating() {
+  const caught = !!pet.states.catch;
   setState(pet.states.eat ? 'eat' : 'idle');
-  if (bowlWin && !bowlWin.isDestroyed()) bowlWin.moveTop(); // 그릇이 캐릭터 앞에 오게
+  if (caught) setBowlLevel(1);
   eatTimers = [
-    setTimeout(() => setBowlLevel(1), EAT_MS / 2),
+    ...(caught ? [] : [setTimeout(() => setBowlLevel(1), EAT_MS / 2)]),
     setTimeout(() => {
       setBowlLevel(0);
       behavior.mission = null;
@@ -581,7 +592,7 @@ function cancelEat() {
   if (!behavior.mission) return;
   const wasEating = behavior.mission === 'eating';
   behavior.mission = null;
-  if (wasEating && behavior.state === 'eat') { setState('idle'); scheduleNextMove(); }
+  if (wasEating && (behavior.state === 'eat' || behavior.state === 'catch')) { setState('idle'); scheduleNextMove(); }
 }
 
 // 다른 창(설정 창 등)이 포커스를 가져갔다 돌아오면 클릭 통과 상태가 풀리거나 꼬이는 경우가 있어서 다시 적용.
@@ -690,6 +701,7 @@ function registerIpc() {
       setState('idle');
       scheduleNextMove();
     }
+    if (state === 'catch' && behavior.state === 'catch' && behavior.mission === 'eating') beginEating();
   });
 
   // 렌더러가 한 프레임 그릴 때마다 호출됨 (이동·드래그 계산 시점)

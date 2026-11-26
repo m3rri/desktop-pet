@@ -18,7 +18,7 @@ let interactive = false; // false 이면 클릭이 뒤 창으로 통과
 const HIT_ALPHA = 40;    // 이 값보다 불투명한 픽셀만 클릭 가능 (0~255)
 
 const STATIC_ONE_SHOT_MS = 600; // 1회 재생 상태인데 정지 이미지 한 장뿐일 때 보여줄 시간
-const ONE_SHOT_STATES = new Set(['click', 'dblclick']);
+const ONE_SHOT_STATES = new Set(['click', 'dblclick', 'catch']);
 
 // ---------- 디코딩 ----------
 // 프레임마다 투명도(alpha) 값만 따로 저장해 두고 클릭 판정에 사용

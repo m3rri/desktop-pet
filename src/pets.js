@@ -8,6 +8,7 @@ const STATE_DEFAULTS = {
   walk: { loop: true },
   click: { loop: false },
   dblclick: { loop: false }, // 없어도 됨 (더블클릭하면 말풍선만 뜸)
+  catch: { loop: false },     // 밥그릇에 도착해 먹기 전에 1회 (펭귄: 얼음 구멍에서 물고기 낚아채기). 없으면 바로 eat
   eat: { loop: true },        // 밥그릇에서 먹는 동안. 없으면 idle
   sleep: { loop: true },
   drag: { loop: true },
@@ -50,8 +51,8 @@ function listPets({ builtinRoot, userPetDir, extraDirs = [], log }) {
   const pets = [];
   let builtins = [];
   try { builtins = fs.readdirSync(builtinRoot); } catch (_) { /* 없음 */ }
-  // 기본 제공 캐릭터 순서: 곰, 고양이, 강아지, 토끼, 오목눈이 (그 밖의 폴더는 이름순으로 뒤에)
-  const ORDER = ['default', 'cat', 'dog', 'rabbit', 'quokka', 'bird'];
+  // 기본 제공 캐릭터 순서: 곰, 고양이, 강아지, 토끼, 쿼카, 펭귄, 오목눈이 (그 밖의 폴더는 이름순으로 뒤에)
+  const ORDER = ['default', 'cat', 'dog', 'rabbit', 'quokka', 'penguin', 'bird'];
   const rank = (n) => (ORDER.includes(n) ? ORDER.indexOf(n) : ORDER.length);
   builtins.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
   for (const name of builtins) {
@@ -119,6 +120,11 @@ function loadPetFromDir(dir, { id = `folder:${dir}`, log = () => {} } = {}) {
       sleepAfterSec: num(conf.sleepAfterSec, 0) ?? BASE_DEFAULTS.sleepAfterSec,
     },
     // 더블클릭하면 말풍선에 무작위로 보여줄 대사. 없으면 앱 기본 대사
+    // 밥 먹을 때 자리: feetY 발이 오는 높이(밥그릇 이미지 기준, 없으면 앱 기본), inFront 캐릭터를 그릇보다 앞에 보임 (기본은 그릇이 앞)
+    eat: {
+      feetY: (conf.eat && num(conf.eat.feetY, 0)) ?? null,
+      inFront: !!(conf.eat && conf.eat.inFront === true),
+    },
     phrases: Array.isArray(conf.phrases) ? conf.phrases.filter((p) => typeof p === 'string' && p.trim()).map((p) => p.trim()) : [],
     states,
   };

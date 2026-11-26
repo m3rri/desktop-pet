@@ -1,0 +1,18 @@
+{
+  "name": "펭귄",
+  "size": 128,
+  "speed": 80,
+  "facing": "right",
+  "sleepAfterSec": 600,
+  "eat": {
+    "feetY": 30,
+    "inFront": true
+  },
+  "phrases": [
+    "물고기 먹고 싶다 🐟",
+    "얼음 위가 제일 시원해",
+    "배로 미끄러지는 거 재밌어!",
+    "뒤뚱뒤뚱~",
+    "오늘도 수고했어!"
+  ]
+}
